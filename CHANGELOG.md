@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.1.0 — 2026-12-24
+
+**Serialize format 2.1: `int_relative`'s bounded tiers hold exactly a power of two values
+(reference v2.3.0).** This changes the wire. `STANDARD.md` and `conformance/` and
+`conformance-controls/` are re-vendored from mas-bandwidth/serialize v2.3.0 (0ecb1471), and the
+C++ wire compatibility job is pinned to v2.3.0. The API is unchanged.
+
+- **`serialize_int_relative`'s tiers are 2 to 5, 6 to 21, 22 to 277, 278 to 4373 and 4374 to
+  69909**, with payloads of 2, 4, 8, 12 and 16 bits. They were 2 to 6, 7 to 23, 24 to 280, 281
+  to 4377 and 4378 to 69914, each one value past a power of two, so each payload cost a bit more
+  than it needed.
+- The absolute tier is refused as `NonCanonical` up to a difference of 69909 (was 69914).
+- **5.1.0 does not interoperate with format 2.0 (3.0.0 to 5.0.1) through `int_relative`.** One
+  misread field is usually accepted with a wrong value, and what follows it is read from the
+  wrong bit, so both ends upgrade together. Every other operation keeps its exact bytes, and a
+  protocol that never calls `serialize_int_relative` is unaffected.
+
 ## 5.0.1 — 2026-11-10
 
 **Reference v2.1.4.** The wire is unchanged (format 2.0), and so are `STANDARD.md` and the

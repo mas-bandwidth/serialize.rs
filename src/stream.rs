@@ -1021,7 +1021,7 @@ pub trait Stream: gate::Sealed {
     ///
     /// The writer takes the first tier the difference fits, and that is the only encoding
     /// of the value (format 2.0): after the domain rule, the absolute tier carrying a
-    /// `current` no more than 69914 above `previous` is refused as [`Error::NonCanonical`].
+    /// `current` no more than 69909 above `previous` is refused as [`Error::NonCanonical`].
     ///
     /// # Errors
     ///
@@ -1036,14 +1036,14 @@ pub trait Stream: gate::Sealed {
         previous: i32,
         current: &mut i32,
     ) -> Result<(), Self::Error> {
-        // the buckets after the one-bit fast path: [2,6], [7,23], [24,280], [281,4377],
-        // [4378,69914], then full 32 bits
+        // the buckets after the one-bit fast path: [2,5], [6,21], [22,277], [278,4373],
+        // [4374,69909], then full 32 bits
         const BUCKETS: [(u32, i32, i32); 5] = [
-            (6, 2, 6),
-            (23, 7, 23),
-            (280, 24, 280),
-            (4377, 281, 4377),
-            (69914, 4378, 69914),
+            (5, 2, 5),
+            (21, 6, 21),
+            (277, 22, 277),
+            (4373, 278, 4373),
+            (69909, 4374, 69909),
         ];
 
         declaration_check!(
@@ -1116,7 +1116,7 @@ pub trait Stream: gate::Sealed {
             // the absolute tier is canonical too: a difference a bounded tier would have
             // taken has a bounded encoding, and this is a second one. The difference is
             // computed in i64, where it cannot wrap
-            if reconstructed - i64::from(previous) <= 69914
+            if reconstructed - i64::from(previous) <= 69909
                 && !deleted(Control::IntRelativeCanonical)
             {
                 return self.fail(Error::NonCanonical);

@@ -14,7 +14,7 @@
     exactly what the C++ library defines the wire format to be.
 
     The file carries two packets back to back. The first is the golden message, which in
-    format 2.0 ends with serialize_end, so it is exactly golden_wire_bytes and nothing else:
+    format 2.1 ends with serialize_end, so it is exactly golden_wire_bytes and nothing else:
     a reader's end refuses any byte after it. The second is an EXTENDED packet defined by
     this harness (mirrored in examples/wire_interop.rs), read by its own stream and ended by
     its own end, covering what GoldenWireData does not:
