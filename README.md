@@ -12,9 +12,13 @@ languages from one definition of your data. The packet code it generates for Rus
 library as its runtime.
 
 This is a port of the C++ [serialize](https://github.com/mas-bandwidth/serialize) library and
-is **bit-for-bit wire compatible** with it. It carries **serialize format 2.0**: the wire
-carries only integers and bytes, and every value has exactly one encoding (STANDARD.md). The
-golden wire format test pins the 106 exact bytes of STANDARD.md's "The whole message" — byte
+is **bit-for-bit wire compatible** with it. It carries **serialize format 2.1**: the wire
+carries only integers and bytes, and every value has exactly one encoding (STANDARD.md).
+Releases 3.0.0 to 5.0.1 carry format 2.0, which differs in `serialize_int_relative` alone: the
+two misread each other's `int_relative` fields, so both ends of a protocol that uses it upgrade
+together.
+
+The golden wire format test pins the 106 exact bytes of STANDARD.md's "The whole message" — byte
 for byte the vector `golden_wire_bytes` pins in the C++ test suite — and on every push and
 pull request CI builds the real C++ library at the release pinned in
 `.github/workflows/ci.yml` and runs both
@@ -25,7 +29,7 @@ does not: degenerate ranges (`min == max`, zero bits on the wire, 32 and 64
 bit, mid-sequence) and compressed floats that land between quanta — STANDARD.md's
 discriminating vector, which fails the byte comparison under FMA contraction or double
 widening where an on-quantum value would pass silently. The pin never goes backwards past
-v2.0.0, the first C++ release carrying format 2.0: its golden message ends with the end, and
+v2.3.0, the first C++ release carrying format 2.1: its golden message ends with the end, and
 it reads each packet as exactly the bytes its writer reported.
 
 Nothing here exercises the [C](https://github.com/mas-bandwidth/serialize.c),
@@ -49,7 +53,7 @@ than tracking `main`:
 
 ```toml
 [dependencies]
-serialize-official = { git = "https://github.com/mas-bandwidth/serialize.rs", tag = "v5.0.1" }
+serialize-official = { git = "https://github.com/mas-bandwidth/serialize.rs", tag = "v5.1.0" }
 ```
 
 Two CI jobs hold the registry and this repository to each other, so no version number written
@@ -182,7 +186,7 @@ Three obligations from STANDARD.md's Reader Obligations hold in every build:
   width that cannot wrap and then refuses a result outside the domain or not above
   `previous`, the absolute tier's 32 raw bits included: they are unsigned, so a top bit set
   is `2^31` or above, not a negative sequence number. The absolute tier is canonical too: a
-  `current` no more than 69914 above `previous` has a bounded encoding, so carried in the
+  `current` no more than 69909 above `previous` has a bounded encoding, so carried in the
   absolute tier it is refused as `non_canonical`. `previous` is the caller's own state and
   never arrives off the wire: a read refuses one outside the domain as `value_out_of_range`
   in every build, while on write and measure it is a debug assertion.

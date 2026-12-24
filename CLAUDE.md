@@ -12,9 +12,9 @@ unrelated project, forcing the `netcode-official` crate name), the import name k
 natural spelling.
 
 
-STATE as verified 2026-11-10: Cargo.toml is at 5.0.1 and `cargo package`
-packages and compiles clean. crates.io has `serialize-official` 2.2.2, 2.3.0 and 2.4.0
-(2.4.0 the newest, 2026-09-04); 3.0.0 through 5.0.0 are git tags and GitHub releases only.
+STATE: Cargo.toml is at 5.1.0 and `cargo package` packages and compiles clean (2026-12-24).
+As verified 2026-11-10, crates.io has `serialize-official` 2.2.2, 2.3.0 and 2.4.0
+(2.4.0 the newest, 2026-09-04); 3.0.0 through 5.0.1 are git tags and GitHub releases only.
 The repo itself is already public. The next publish is a publish-UPDATE.
 <!-- HOT:END -->
 
@@ -26,12 +26,12 @@ dependencies, zero unsafe, BSD-3.
 
 ## Invariants — never break these
 
-1. **The wire format is serialize format 2.0 and bit-identical to the C++ library.**
+1. **The wire format is serialize format 2.1 and bit-identical to the C++ library.**
    `test_golden_wire_format` pins STANDARD.md's 106-byte "whole message", which matches the
    C++ suite's `golden_wire_bytes` verbatim and ends with the end, and the `cpp-interop` CI
    job proves it against the real thing on every push and PR: it builds interop/golden.cpp
-   against the actual C++ library (pinned at v2.1.4, never going back past v2.0.0: the golden
-   message ends with `serialize_end` and drops `wstring` from v2.0.0 on; the build keeps
+   against the actual C++ library (pinned at v2.3.0, the first release carrying format 2.1, and never
+   going back past it: the golden message carries an int_relative; the build keeps
    asserts live with no -ffp-contract=off), both implementations write a file of two
    packets — the golden one and the harness's extended one (a degenerate 64 bit range,
    STANDARD.md's between-quanta compressed floats, the clamp witnesses), each ended by its
@@ -235,13 +235,14 @@ Rejected, with reasons — do not propose again:
 
 v1.0.0 released 2026-07-12 (opened at 1.0.0 deliberately — the wire format is a decade old,
 like the Go port). 3.0.0 (2026-10-22) carries serialize format 2.0 (2026-10-22: "We
-change the protocol it's v2.0.0"): the one sanctioned wire change, made in lockstep with the
-C++ reference's v2.0.0 and the whole family; CHANGELOG.md has the migration notes. Release process: bump
+change the protocol it's v2.0.0"): a sanctioned wire change, made in lockstep with the
+C++ reference's v2.0.0 and the whole family. 5.1.0 carries format 2.1 (Glenn, 2026-12-24:
+`int_relative`'s bounded tiers hold exactly powers of two; nothing else on the wire moves); CHANGELOG.md has the migration notes. Release process: bump
 `version` in Cargo.toml, refresh both lockfiles (`cargo update -p serialize-official` at the
 root and in fuzz/ — both are committed, and a stale one is the step that gets skipped), verify
 `cargo package`, push, wait for CI fully green, then `git tag -a vX.Y.Z` + `gh release create`
 on that commit. New exported API = minor bump; a wire format change happens only as a
-family-wide format version decided upstream (as 2.0 was), never in this port alone. The cargo-semver-checks CI job flags accidental API
+family-wide format version decided upstream (as 2.0 and 2.1 were), never in this port alone. The cargo-semver-checks CI job flags accidental API
 breaks on PRs.
 
 The repo is public (that flip is done). `cargo publish` is still waiting. The package publishes as `serialize-official`; docs.rs builds automatically on

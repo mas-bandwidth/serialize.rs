@@ -1058,6 +1058,66 @@ fn test_int_relative_round_trip() {
 }
 
 #[test]
+fn test_int_relative_tiers() {
+    // Each bounded tier holds exactly a power of two values, so its payload wastes no bit.
+    // Every difference up to the first absolute one costs exactly its tier's width, on the
+    // write and the measure, and round trips. One value too many in any tier costs that tier
+    // a bit (format 2.0 did, in all five), and one too few moves its neighbour, so either
+    // goes red here.
+    const TIERS: [(i32, u64); 7] = [
+        (1, 1),
+        (5, 4),
+        (21, 7),
+        (277, 12),
+        (4373, 17),
+        (69909, 22),
+        (69910, 38),
+    ];
+    // Miri is thousands of times slower: there, both ends of every tier and a stride between
+    let stride = if cfg!(miri) { 997 } else { 1 };
+    let mut first = 1;
+    for (last, bits) in TIERS {
+        for difference in (first..=last).step_by(stride).chain([last]) {
+            check_int_relative_cost(difference, bits);
+        }
+        first = last + 1;
+    }
+}
+
+/// `difference` costs `bits` on the write and the measure, and round trips.
+fn check_int_relative_cost(difference: i32, bits: u64) {
+    let previous = 1000;
+    let mut current = previous + difference;
+
+    let mut buffer = [0u8; 16];
+    let mut write_stream = WriteStream::new(&mut buffer[..8]);
+    write_stream
+        .serialize_int_relative(previous, &mut current)
+        .unwrap();
+    write_stream.flush();
+    assert_eq!(write_stream.bits_processed(), bits, "write of {difference}");
+    let bytes = usize::try_from(write_stream.bytes_processed()).unwrap();
+
+    let mut measure_stream = MeasureStream::new();
+    measure_stream
+        .serialize_int_relative(previous, &mut current)
+        .unwrap();
+    assert_eq!(
+        measure_stream.bits_processed(),
+        bits,
+        "measure of {difference}"
+    );
+
+    let mut read_stream = ReadStream::new(&buffer, bytes);
+    let mut value = 0;
+    read_stream
+        .serialize_int_relative(previous, &mut value)
+        .unwrap();
+    assert_eq!(value, current, "round trip of {difference}");
+    read_stream.serialize_end().unwrap();
+}
+
+#[test]
 fn test_int_relative_reconstruction_is_checked_in_every_tier() {
     // EVERY tier's reconstruction is checked (STANDARD.md, `int_relative`). The same bytes
     // that decode against a small previous reconstruct past the top of the domain against a
@@ -1066,7 +1126,7 @@ fn test_int_relative_reconstruction_is_checked_in_every_tier() {
     // unwritten.
     {
         // one difference per tier: the one-bit fast path, then the five bounded tiers
-        let differences = [1i32, 2, 7, 24, 281, 4378];
+        let differences = [1i32, 2, 6, 22, 278, 4374];
 
         for difference in differences {
             let mut buffer = [0u8; 8 + 8];
@@ -3466,7 +3526,7 @@ fn test_compressed_float_precomputed_differential() {
 // Golden wire format test. The exact bytes produced by the serializer are pinned down here and
 // must never change. If this test fails, the wire format has changed and data written by the
 // C++ library (or the Go port, or previous versions of this crate) no longer decodes: a
-// breaking change. The bytes are STANDARD.md's "The whole message" (format 2.0), the 106
+// breaking change. The bytes are STANDARD.md's "The whole message" (format 2.1), the 106
 // bytes the C++ suite pins: twenty-nine operations ending in the end, with a string of CJK
 // text where format 1.1 carried the removed wstring.
 
@@ -3591,7 +3651,7 @@ const GOLDEN_WIRE_BYTES: [u8; 106] = [
     0x5D, 0xDA, 0xF7, 0xE6, 0xD5, 0x77, 0xDF, 0x56, 0xEF, 0x9F, 0x75, 0x19,
     0x52, 0xBC, 0xDA, 0x0F, 0x49, 0x40, 0xF4, 0x55, 0x55, 0x55, 0x55, 0x55,
     0x55, 0x55, 0xFF, 0xFC, 0xD1, 0x48, 0xE0, 0x59, 0xD1, 0x48, 0xC0, 0x7B,
-    0xF3, 0x6A, 0xE2, 0x59, 0xD1, 0x48, 0x84, 0xB7, 0x06, 0xDE, 0xAD, 0xBE,
+    0xF3, 0x6A, 0xE2, 0x59, 0xD1, 0x48, 0x84, 0xBA, 0x06, 0xDE, 0xAD, 0xBE,
     0xEF, 0xCA, 0xFE, 0x01, 0x06, 0x67, 0x6F, 0x6C, 0x64, 0x65, 0x6E, 0x06,
     0xE7, 0xA2, 0x81, 0xE7, 0x9F, 0xB3, 0xC0, 0x60, 0x00, 0x80, 0xA2, 0x7C,
     0xFC, 0xEC, 0x26, 0xCB, 0xFF, 0xFF, 0x4B, 0x1D, 0x1F, 0xEF, 0xD2, 0x1A,

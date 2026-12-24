@@ -1,8 +1,8 @@
 name: nightly conformance
 
-# THE CURRENT C/C++ DATA, EVERY NIGHT, ON OUR OWN MACHINES. ci.yml proves this crate
-# against the corpus it VENDORS, and spec-sync proves the vendored copy matches upstream
-# at the moment a commit lands. Neither notices the morning after upstream moves: a new
+# THE CURRENT C/C++ DATA, EVERY NIGHT. ci.yml proves this crate against the corpus it
+# VENDORS, and spec-sync proves the vendored copy matches upstream at the moment a commit
+# lands. Neither notices the morning after upstream moves: a new
 # vector, a new refusal rule, a corrected expectation lands in mas-bandwidth/serialize and
 # this port stays green against yesterday's copy until someone re-syncs. This job closes
 # that gap. It builds the C++ reference at main HEAD, certifies the upstream corpus with
@@ -10,8 +10,8 @@ name: nightly conformance
 # vendored one, and diffs the vendored copy against it. A port behind the standard is what
 # this job exists to catch, so drift fails it.
 #
-# It is a functional test: it clones a second repository, builds C++ and runs on a fleet
-# machine. No push or pull_request trigger, so the per-commit tier is untouched.
+# It is a functional test: it clones a second repository, builds C++ and runs its
+# tests. No push or pull_request trigger, so the per-commit tier is untouched.
 
 on:
   schedule:
@@ -34,11 +34,11 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # A nightly that never starts reports nothing: a run queued for a runner label nobody
-  # carries just waits. This job runs on a hosted runner, so it starts even when the fleet
-  # does not, and goes red when the conformance job on main has not succeeded within the
-  # window. It looks at the job, not the run, so a red run of this check never hides a
-  # green conformance job from the next night.
+  # A nightly that never starts reports nothing: a run queued for a runner that never comes
+  # just waits. This job is separate from the conformance job, and goes red
+  # when the conformance job on main has not succeeded within the window. It looks at the job,
+  # not the run, so a red run of this check never hides a green conformance job from the next
+  # night.
   freshness:
     name: last green conformance on main is recent
     runs-on: ubuntu-latest
@@ -65,19 +65,19 @@ jobs:
             done
           done
           if [ -z "$latest" ]; then
-            echo "::error::no '$JOB_NAME' job on main has succeeded in the last $MAX_AGE_HOURS hours; check that a runner with this workflow's runs-on labels is online"
+            echo "::error::no '$JOB_NAME' job on main has succeeded in the last $MAX_AGE_HOURS hours; look at the last '$JOB_NAME' runs"
             exit 1
           fi
           age=$(( (now - $(date -u -d "$latest" +%s)) / 3600 ))
           if [ "$(date -u -d "$latest" +%s)" -lt "$cutoff" ]; then
-            echo "::error::the last '$JOB_NAME' success on main was $latest, ${age}h ago, older than $MAX_AGE_HOURS hours; check that a runner with this workflow's runs-on labels is online"
+            echo "::error::the last '$JOB_NAME' success on main was $latest, ${age}h ago, older than $MAX_AGE_HOURS hours; look at the last '$JOB_NAME' runs"
             exit 1
           fi
           echo "last '$JOB_NAME' success on main: $latest (${age}h ago, window ${MAX_AGE_HOURS}h)"
 
   conformance:
     name: port vs current C/C++ data
-    runs-on: [self-hosted, Linux, X64, fleet]
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
@@ -97,13 +97,6 @@ jobs:
           echo "runner: $RUNNER_NAME ($(uname -srm))"
           echo "upstream: mas-bandwidth/serialize@$(git -C upstream rev-parse HEAD)"
 
-      # Toolchains go under the job's temporary directory, never the machine's: a fleet
-      # runner is shared, and a nightly that upgrades its rustup leaves state behind
-      - name: Keep the Rust toolchain inside the job
-        run: |
-          echo "RUSTUP_HOME=$RUNNER_TEMP/rustup" >> "$GITHUB_ENV"
-          echo "CARGO_HOME=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/cargo/bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec   # stable
         with:
           toolchain: stable

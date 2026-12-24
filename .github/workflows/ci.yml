@@ -179,9 +179,11 @@ jobs:
           # harness's two-packet file and its ends depend on. v2.0.1 (object
           # read terminality), v2.1.0 (the `rejected` reason) and v2.1.1 (the
           # U6, U9 and U15 rulings, the text this port vendors) change no wire
-          # byte; the later v2.1.x patch releases do not either.
+          # byte; the later v2.1.x and v2.2.0 releases do not either. v2.3.0 is the
+          # first release carrying format 2.1 (int_relative's bounded tiers), and
+          # the golden packet carries an int_relative, so it is the floor now.
           repository: mas-bandwidth/serialize
-          ref: v2.1.4
+          ref: v2.3.0
           path: cpp-serialize
       - uses: dtolnay/rust-toolchain@stable
       # no -DNDEBUG on purpose: serialize_assert stays live, so the degenerate

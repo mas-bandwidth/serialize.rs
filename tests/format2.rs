@@ -243,8 +243,8 @@ fn absolute_tier(current: u32) -> Vec<u8> {
 
 #[test]
 fn int_relative_absolute_tier_is_canonical() {
-    // a difference of 1 and of 69914 have bounded encodings; 1.x accepted both here
-    for difference in [1u32, 2, 69914] {
+    // a difference of 1 and of 69909 have bounded encodings; 1.x accepted both here
+    for difference in [1u32, 2, 69909] {
         let buffer = absolute_tier(100 + difference);
         let mut stream = ReadStream::new(&buffer, 5);
         let mut current = -1;
@@ -256,11 +256,11 @@ fn int_relative_absolute_tier_is_canonical() {
         assert_eq!(current, -1, "destination unwritten");
     }
     // the first difference past the last bounded tier is the absolute tier's own
-    let buffer = absolute_tier(100 + 69915);
+    let buffer = absolute_tier(100 + 69910);
     let mut stream = ReadStream::new(&buffer, 5);
     let mut current = -1;
     stream.serialize_int_relative(100, &mut current).unwrap();
-    assert_eq!(current, 100 + 69915);
+    assert_eq!(current, 100 + 69910);
 }
 
 #[test]
